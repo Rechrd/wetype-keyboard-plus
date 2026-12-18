@@ -41,6 +41,10 @@ app/build/outputs/apk/debug/app-debug.apk
 
 也可以使用支持 libxposed API 102 的免 root 内置打包方案（例如 NPatch 这类 LSPatch 兼容分支），将模块 APK 内嵌到微信输入法安装包中。
 
+## 开源协议
+
+本项目依据 [Apache License 2.0](LICENSE) 授权，Copyright 2026 Rechrd。
+
 ## 开源引用
 
 候选栏、绿底候选与展开列表的持续曲率圆角几何移植自 [Kyant0/Shapes](https://github.com/Kyant0/Shapes)，Copyright 2026 Kyant，依据 Apache License 2.0 授权。
