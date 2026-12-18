@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page_background">#FF121212</color>
+    <color name="title_text">#FF23C891</color>
+    <color name="body_text">#FFD6D6D6</color>
+    <color name="input_text">#FFEDEDED</color>
+    <color name="input_hint">#FF9A9A9A</color>
+</resources>

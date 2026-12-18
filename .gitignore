@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+local.properties
+**/build/
+.work/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+dist/
+wetype-candidate-icons/
+wetype-voice-icons/
+.DS_Store
