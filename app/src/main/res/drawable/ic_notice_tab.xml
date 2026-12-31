@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="14"
+    android:viewportHeight="14">
+    <!-- WeType macOS settings/icons/icon_tab.svg -->
+    <path
+        android:pathData="M6.27734,3.77686 L9.57934,7.07885 L6.27734,10.3808 M9.32568,7.0877 L2.00019,7.0877 M11.45,4.01074 L11.45,10.2897"
+        android:strokeColor="#444444"
+        android:strokeWidth="0.9" />
+</vector>

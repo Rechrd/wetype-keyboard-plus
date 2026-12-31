@@ -2,6 +2,7 @@ package dev.rechrd.wetypekeyboardplus;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -11,8 +12,12 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.Shader;
 import android.os.SystemClock;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Choreographer;
 import android.view.View;
 
@@ -32,6 +37,7 @@ final class VoiceIndicatorView extends View {
     private final int capsuleHeight;
     private final float capsuleScale;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private final Paint voiceShadowPaint;
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint micPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -42,6 +48,8 @@ final class VoiceIndicatorView extends View {
     private final RectF micDst = new RectF();
     private final Rect micSrc = new Rect();
     private final Bitmap micIcon;
+    private final TextPaint noticePaint;
+    private final String noticeText;
 
     private int state = STATE_IDLE;
     private long enterStartMs;
@@ -71,29 +79,86 @@ final class VoiceIndicatorView extends View {
         }
     };
 
+    private final boolean languageIndicator;
+
     VoiceIndicatorView(Context context, Bitmap icon, int capsuleWidth, int capsuleHeight) {
+        this(context, icon, capsuleWidth, capsuleHeight, false);
+    }
+
+    VoiceIndicatorView(Context context, Bitmap icon, int capsuleWidth, int capsuleHeight,
+            boolean languageIndicator) {
+        this(context, icon, capsuleWidth, capsuleHeight, languageIndicator, null);
+    }
+
+    static VoiceIndicatorView forNotice(Context context, String text, int height, int availableWidth) {
+        return forNotice(context, text, null, height, availableWidth);
+    }
+
+    static VoiceIndicatorView forNotice(Context context, String text, Bitmap icon, int height,
+            int availableWidth) {
+        float padding = noticePadding(context, height);
+        TextPaint paint = noticePaint(context, height);
+        int maxWidth = Math.max(1, availableWidth
+                - Math.round(2f * height * VoiceCapsuleMotion.SHADOW_PADDING_FACTOR) - 2);
+        int width = Math.min(maxWidth, Math.max(height,
+                (int) Math.ceil(paint.measureText(text) + 2f * padding + noticeIconSpace(icon, height))));
+        return new VoiceIndicatorView(context, icon, width, height, true, text);
+    }
+
+    private static float noticeIconSpace(Bitmap icon, int height) {
+        return icon == null ? 0f : height * 0.64f;
+    }
+
+    private static TextPaint noticePaint(Context context, int height) {
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        float scaled = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
+                context.getResources().getDisplayMetrics());
+        paint.setTextSize(Math.min(scaled, height * 0.55f));
+        paint.setTextAlign(Paint.Align.CENTER);
+        return paint;
+    }
+
+    private static float noticePadding(Context context, int height) {
+        return Math.min(height * 0.5f, 14f * context.getResources().getDisplayMetrics().density);
+    }
+
+    private VoiceIndicatorView(Context context, Bitmap icon, int capsuleWidth, int capsuleHeight,
+            boolean languageIndicator, String text) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         this.capsuleWidth = Math.max(1, capsuleWidth);
         this.capsuleHeight = Math.max(1, capsuleHeight);
         capsuleScale = this.capsuleHeight / (VoiceCapsuleMotion.DESIGN_HEIGHT_DP * density);
         micIcon = icon;
+        noticePaint = text == null ? null : noticePaint(context, this.capsuleHeight);
+        noticeText = text == null ? null : TextUtils.ellipsize(text, noticePaint,
+                Math.max(0f, this.capsuleWidth - 2f * noticePadding(context, this.capsuleHeight)
+                        - noticeIconSpace(icon, this.capsuleHeight)),
+                TextUtils.TruncateAt.END).toString();
+        this.languageIndicator = languageIndicator;
         if (icon != null) {
             micSrc.set(0, 0, icon.getWidth(), icon.getHeight());
         }
         setLayerType(LAYER_TYPE_SOFTWARE, null);
         fillPaint.setStyle(Paint.Style.FILL);
-        fillPaint.setShadowLayer(
-                this.capsuleHeight * VoiceCapsuleMotion.SHADOW_RADIUS_FACTOR,
-                0f,
-                this.capsuleHeight * VoiceCapsuleMotion.SHADOW_OFFSET_FACTOR,
-                0x33000000);
+        float shadowRadius = this.capsuleHeight * VoiceCapsuleMotion.SHADOW_RADIUS_FACTOR;
+        if (languageIndicator) {
+            voiceShadowPaint = null;
+            fillPaint.setShadowLayer(shadowRadius, 0f,
+                    this.capsuleHeight * VoiceCapsuleMotion.SHADOW_OFFSET_FACTOR, 0x26000000);
+        } else {
+            // A separate blurred mask keeps the shadow independent of the green gradient.
+            voiceShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            voiceShadowPaint.setColor(0x26000000);
+            voiceShadowPaint.setMaskFilter(new BlurMaskFilter(shadowRadius, BlurMaskFilter.Blur.NORMAL));
+        }
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(Math.max(1f,
                 this.capsuleHeight * (2f / VoiceCapsuleMotion.DESIGN_HEIGHT_DP)));
         borderPaint.setColor(0x1A000000);
         barPaint.setStyle(Paint.Style.FILL);
-        micPaint.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+        micPaint.setColorFilter(new PorterDuffColorFilter(!languageIndicator ? Color.WHITE : 0xFF23C891,
+                PorterDuff.Mode.SRC_IN));
         setClickable(false);
         setFocusable(false);
         setFocusableInTouchMode(false);
@@ -138,6 +203,17 @@ final class VoiceIndicatorView extends View {
         }
         lastTickMs = now;
         scheduleFrame();
+    }
+
+    void addTouchableRegion(Region region) {
+        if (getWidth() == 0 || getHeight() == 0) {
+            return;
+        }
+        int[] position = new int[2];
+        getLocationInWindow(position);
+        int left = position[0] + (getWidth() - capsuleWidth) / 2;
+        int top = position[1] + (getHeight() - capsuleHeight) / 2;
+        region.union(new Rect(left, top, left + capsuleWidth, top + capsuleHeight));
     }
 
     void dismiss(Runnable onComplete) {
@@ -188,6 +264,9 @@ final class VoiceIndicatorView extends View {
         float centerY = h / 2f;
         float top = centerY - capsuleHeight / 2f;
         float bottom = centerY + capsuleHeight / 2f;
+        if (languageIndicator) {
+            return;
+        }
         fillPaint.setShader(new LinearGradient(centerX, top, centerX, bottom,
                 0xFF00D48E, 0xFF23C891, Shader.TileMode.CLAMP));
     }
@@ -281,6 +360,16 @@ final class VoiceIndicatorView extends View {
                 centerY - radius,
                 centerX + pillWidth / 2f,
                 centerY + radius);
+        if (languageIndicator) {
+            boolean night = CandidateLook.isDark(getContext());
+            FloatingToolbarView.applyCapsuleColors(fillPaint, borderPaint, night, density);
+        }
+        if (voiceShadowPaint != null) {
+            int saved = canvas.save();
+            canvas.translate(0f, capsuleHeight * VoiceCapsuleMotion.SHADOW_OFFSET_FACTOR);
+            canvas.drawRoundRect(capsuleRect, radius, radius, voiceShadowPaint);
+            canvas.restoreToCount(saved);
+        }
         canvas.drawRoundRect(capsuleRect, radius, radius, fillPaint);
         VoiceCapsuleMotion.Sample sample =
                 new VoiceCapsuleMotion.Sample(transition, waveformProgress);
@@ -288,12 +377,33 @@ final class VoiceIndicatorView extends View {
         capsuleClip.addRoundRect(capsuleRect, radius, radius, Path.Direction.CW);
         canvas.save();
         canvas.clipPath(capsuleClip);
-        drawBars(canvas, centerX, centerY, true, sample);
-        drawMic(canvas, centerX, centerY);
-        drawBars(canvas, centerX, centerY, false, sample);
+        if (!languageIndicator) {
+            drawBars(canvas, centerX, centerY, true, sample);
+            drawBars(canvas, centerX, centerY, false, sample);
+        }
+        if (noticeText == null) {
+            drawMic(canvas, centerX, centerY);
+        } else {
+            int color = CandidateLook.isDark(getContext())
+                    ? CandidateLook.DARK_MAIN_TEXT_COLOR : CandidateLook.MAIN_TEXT_COLOR;
+            noticePaint.setColor(color);
+            float baseline = centerY - (noticePaint.ascent() + noticePaint.descent()) / 2f;
+            float iconSpace = noticeIconSpace(micIcon, capsuleHeight);
+            float textX = centerX + iconSpace / 2f;
+            if (micIcon != null) {
+                if (micPaint.getColor() != color) {
+                    micPaint.setColor(color);
+                    micPaint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+                }
+                float iconCenter = textX - noticePaint.measureText(noticeText) / 2f
+                        - capsuleHeight * 0.4f;
+                drawIcon(canvas, iconCenter, centerY, capsuleHeight * 0.48f);
+            }
+            canvas.drawText(noticeText, textX, baseline, noticePaint);
+        }
         canvas.restore();
-        float borderInset = Math.max(1f,
-                capsuleHeight / VoiceCapsuleMotion.DESIGN_HEIGHT_DP);
+        float borderInset = languageIndicator ? borderPaint.getStrokeWidth() / 2f
+                : Math.max(1f, capsuleHeight / VoiceCapsuleMotion.DESIGN_HEIGHT_DP);
         borderRect.set(
                 capsuleRect.left + borderInset,
                 capsuleRect.top + borderInset,
@@ -303,6 +413,10 @@ final class VoiceIndicatorView extends View {
         if (layer >= 0) {
             canvas.restoreToCount(layer);
         }
+    }
+
+    int capsuleWidth() {
+        return capsuleWidth;
     }
 
     private void drawBars(Canvas canvas, float centerX, float centerY, boolean left,
@@ -336,11 +450,19 @@ final class VoiceIndicatorView extends View {
     }
 
     private void drawMic(Canvas canvas, float centerX, float centerY) {
+        drawIcon(canvas, centerX, centerY, capsuleHeight
+                * (!languageIndicator ? VoiceCapsuleMotion.MIC_BOX_FACTOR : 0.8f));
+    }
+
+    private void drawIcon(Canvas canvas, float centerX, float centerY, float size) {
         if (micIcon == null || micIcon.isRecycled()) {
             return;
         }
-        float half = capsuleHeight * VoiceCapsuleMotion.MIC_BOX_FACTOR / 2f;
-        micDst.set(centerX - half, centerY - half, centerX + half, centerY + half);
+        float scale = IconFit.scaleInSquare(micSrc.width(), micSrc.height(), size);
+        float halfWidth = micSrc.width() * scale / 2f;
+        float halfHeight = micSrc.height() * scale / 2f;
+        micDst.set(centerX - halfWidth, centerY - halfHeight,
+                centerX + halfWidth, centerY + halfHeight);
         canvas.drawBitmap(micIcon, micSrc, micDst, micPaint);
     }
 }

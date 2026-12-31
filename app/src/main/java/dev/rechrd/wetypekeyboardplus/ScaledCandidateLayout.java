@@ -9,6 +9,7 @@ import android.widget.FrameLayout;
 
 final class ScaledCandidateLayout extends FrameLayout {
     private static final int SINGLE_ROW_MAX_ORIGINAL_HEIGHT = 160;
+    private static final float MIN_FIT_RATIO = 0.85f;
     private static volatile int singleRowWidth;
     private static volatile int singleRowHeight;
     private final View content;
@@ -102,42 +103,65 @@ final class ScaledCandidateLayout extends FrameLayout {
         if (listHeight <= 0) {
             return maxWidth;
         }
-        int extra = root.getPaddingLeft() + root.getPaddingRight();
-        ViewParent parent = list.getParent();
-        if (parent instanceof ViewGroup group) {
-            extra += group.getPaddingLeft() + group.getPaddingRight();
-            for (int i = 0; i < group.getChildCount(); i++) {
-                View child = group.getChildAt(i);
-                if (child != list && child.getVisibility() != GONE) {
-                    extra += child.getMeasuredWidth();
-                }
-            }
+        int items = callIntMethod(list, "getItemCount");
+        int children = callIntMethod(list, "getChildNum");
+        if (items <= 0 || children <= 0 || items != children) {
+            reportFit(maxWidth, maxWidth, maxWidth, items, children);
+            return maxWidth;
         }
+        int extra = horizontalChrome(root, list);
         int heightSpec = MeasureSpec.makeMeasureSpec(listHeight, MeasureSpec.EXACTLY);
         list.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightSpec);
         int listWidth = list.getMeasuredWidth();
         if (listWidth <= 0) {
             return maxWidth;
         }
-        int available = Math.max(0, maxWidth - extra);
-        int items = callIntMethod(list, "getItemCount");
-        int children = callIntMethod(list, "getChildNum");
-        if (available > listWidth && items > children) {
-            int savedRight = list.getRight();
-            int savedWidth = savedRight - list.getLeft();
-            list.setRight(list.getLeft() + Math.max(available, savedWidth));
-            list.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightSpec);
-            listWidth = list.getMeasuredWidth();
-            list.setRight(savedRight);
-        }
-        int desired = Math.min(maxWidth, listWidth + extra);
-        if (desired != reportedFit) {
-            reportedFit = desired;
-            Log.i("WeTypeDesktop", "Candidate fit: list=" + listWidth + "; extra=" + extra
-                    + "; desired=" + desired + "; max=" + maxWidth
-                    + "; items=" + items + "; children=" + children);
-        }
+        int minDesired = Math.round(maxWidth * MIN_FIT_RATIO);
+        int desired = Math.min(maxWidth, Math.max(minDesired, listWidth + extra));
+        reportFit(listWidth, extra, desired, items, children);
         return desired;
+    }
+
+    private int horizontalChrome(View root, View list) {
+        int extra = 0;
+        View child = list;
+        while (child != null) {
+            ViewParent parent = child.getParent();
+            if (!(parent instanceof ViewGroup group)) {
+                break;
+            }
+            extra += group.getPaddingLeft() + group.getPaddingRight();
+            ViewGroup.LayoutParams params = child.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams margin) {
+                extra += margin.leftMargin + margin.rightMargin;
+            }
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View sibling = group.getChildAt(i);
+                if (sibling == child || sibling.getVisibility() == GONE) {
+                    continue;
+                }
+                extra += sibling.getMeasuredWidth();
+                ViewGroup.LayoutParams siblingParams = sibling.getLayoutParams();
+                if (siblingParams instanceof ViewGroup.MarginLayoutParams siblingMargin) {
+                    extra += siblingMargin.leftMargin + siblingMargin.rightMargin;
+                }
+            }
+            if (group == root) {
+                break;
+            }
+            child = group;
+        }
+        return extra;
+    }
+
+    private void reportFit(int listWidth, int extra, int desired, int items, int children) {
+        if (desired == reportedFit) {
+            return;
+        }
+        reportedFit = desired;
+        Log.i("WeTypeDesktop", "Candidate fit: list=" + listWidth + "; extra=" + extra
+                + "; desired=" + desired + "; max=" + maxInnerWidth
+                + "; items=" + items + "; children=" + children);
     }
 
     private static int callIntMethod(View view, String name) {

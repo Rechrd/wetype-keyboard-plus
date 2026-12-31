@@ -7,8 +7,8 @@ final class VoiceCapsuleMotion {
     static final float FALLBACK_HEIGHT_DP = 29.5f;
     static final float MIN_EXPAND_SCALE = 0.55f;
     static final float SHADOW_PADDING_FACTOR = 28f / DESIGN_HEIGHT_DP;
-    static final float SHADOW_RADIUS_FACTOR = 15f / DESIGN_HEIGHT_DP;
-    static final float SHADOW_OFFSET_FACTOR = 4f / DESIGN_HEIGHT_DP;
+    static final float SHADOW_RADIUS_FACTOR = 18f / DESIGN_HEIGHT_DP;
+    static final float SHADOW_OFFSET_FACTOR = 3f / DESIGN_HEIGHT_DP;
     static final float MIC_BOX_FACTOR = 58f / DESIGN_HEIGHT_DP;
     static final float ICON_SIZE_DP = 48f;
     static final float ICON_BAR_GAP_DP = 3f;

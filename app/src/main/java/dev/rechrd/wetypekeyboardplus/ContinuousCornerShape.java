@@ -12,9 +12,9 @@ final class ContinuousCornerShape {
     private static final double FRAC_1_SQRT_2 = 0.7071067811865476;
     private static final double EXTENDED_FRACTION = 2.0 / 3.0;
     private static final double ARC_FRACTION = 0.5;
+    private static final float CORNER_RADIUS_SCALE = 0.94f;
 
     private static final CornerBuilder CORNERS = new CornerBuilder();
-
     private ContinuousCornerShape() {}
 
     static Path build(Path path, float width, float height, float radius) {
@@ -31,14 +31,14 @@ final class ContinuousCornerShape {
             path.addRect(0f, 0f, width, height, Path.Direction.CW);
             return path;
         }
-        if (width == height && r >= maxRadius) {
+        if (!ModuleSettings.current().smoothCorners() || (width == height && r >= maxRadius)) {
             path.addRoundRect(0f, 0f, width, height, r, r, Path.Direction.CW);
             return path;
         }
 
         double w = width;
         double h = height;
-        double radiusPx = r;
+        double radiusPx = r * CORNER_RADIUS_SCALE;
         double tW = clamp((width * 0.5 - radiusPx) / radiusPx, 0.0, 1.0);
         double tH = clamp((height * 0.5 - radiusPx) / radiusPx, 0.0, 1.0);
         double[] p = CORNERS.points(tW, tH);

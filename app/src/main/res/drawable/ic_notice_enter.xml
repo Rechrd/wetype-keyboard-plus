@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="14"
+    android:viewportHeight="14">
+    <!-- WeType macOS settings/icons/icon_enter.svg -->
+    <path
+        android:fillColor="#444444"
+        android:pathData="M5.71277,6.05757 L5.00917,5.38486 L2.3335,7.94243 L5.00851,10.5 L5.71277,9.82729 L4.23919,8.4184 H11.6668 V3.5 H10.6712 V7.46646 H4.23853 L5.71277,6.05757 Z" />
+</vector>

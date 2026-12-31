@@ -1,120 +1,97 @@
 package dev.rechrd.wetypekeyboardplus;
 
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.res.Configuration;
+import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowInsetsController;
-import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
-public final class MainActivity extends Activity {
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+public final class MainActivity extends AppCompatActivity {
+    private static final int MAX_CONTENT_WIDTH_DP = 520;
+
+    private SettingsView settingsView;
+
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        boolean dark = isNightMode();
-        int background = getColor(R.color.page_background);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(background);
-        int padding = dp(24);
-        root.setPadding(padding, padding, padding, padding);
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-                view.setPadding(padding + bars.left, padding + bars.top,
-                        padding + bars.right, padding + bars.bottom);
-            } else {
-                view.setPadding(padding + insets.getSystemWindowInsetLeft(),
-                        padding + insets.getSystemWindowInsetTop(),
-                        padding + insets.getSystemWindowInsetRight(),
-                        padding + insets.getSystemWindowInsetBottom());
-            }
+        SystemBarStyle.prepare(this);
+        setContentView(R.layout.activity_main);
+        applyContentWidth();
+        applyInsets();
+        ViewCompat.setAccessibilityHeading(findViewById(R.id.support_heading), true);
+        settingsView = new SettingsView(this, findViewById(R.id.settings));
+
+        TextView heroMeta = findViewById(R.id.hero_meta);
+        heroMeta.setText(getString(R.string.hero_meta, versionName()));
+
+        findViewById(R.id.test_row).setOnClickListener(view ->
+                startActivity(new Intent(this, TestActivity.class)));
+        findViewById(R.id.instructions_row).setOnClickListener(view ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.instructions_title)
+                        .setMessage(R.string.instructions)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
+        findViewById(R.id.qq_row).setOnClickListener(view ->
+                openUrl(getString(R.string.qq_group_url)));
+        findViewById(R.id.repository_row).setOnClickListener(view ->
+                openUrl(getString(R.string.repository_url)));
+        findViewById(R.id.license_row).setOnClickListener(view ->
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.license_dialog_title)
+                        .setMessage(R.string.license_dialog_message)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
+    }
+
+    private void applyContentWidth() {
+        View content = findViewById(R.id.content);
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int extraDp = Math.max(0, (widthDp - MAX_CONTENT_WIDTH_DP) / 2);
+        int extraPx = Math.round(extraDp * getResources().getDisplayMetrics().density);
+        content.setPadding(
+                content.getPaddingLeft() + extraPx,
+                content.getPaddingTop(),
+                content.getPaddingRight() + extraPx,
+                content.getPaddingBottom());
+    }
+
+    private void applyInsets() {
+        View root = findViewById(R.id.root);
+        View scroll = root;
+        final int left = scroll.getPaddingLeft();
+        final int top = scroll.getPaddingTop();
+        final int right = scroll.getPaddingRight();
+        final int bottom = scroll.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            scroll.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
             return insets;
         });
-
-        TextView title = new TextView(this);
-        title.setText(R.string.app_name);
-        title.setTextSize(24);
-        title.setTextColor(getColor(R.color.title_text));
-        root.addView(title);
-
-        TextView instructions = new TextView(this);
-        instructions.setText(R.string.instructions);
-        instructions.setTextSize(16);
-        instructions.setTextColor(getColor(R.color.body_text));
-        instructions.setPadding(0, dp(20), 0, dp(24));
-        root.addView(instructions);
-
-        TextView group = new TextView(this);
-        group.setText(R.string.qq_group);
-        group.setTextSize(16);
-        group.setTextColor(getColor(R.color.title_text));
-        group.setPadding(0, 0, 0, dp(20));
-        group.setOnClickListener(view -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.qq_group_url))));
-            } catch (ActivityNotFoundException ignored) {
-            }
-        });
-        root.addView(group);
-
-        EditText input = new EditText(this);
-        input.setHint(R.string.test_hint);
-        input.setTextSize(20);
-        input.setTextColor(getColor(R.color.input_text));
-        input.setHintTextColor(getColor(R.color.input_hint));
-        input.setGravity(android.view.Gravity.TOP);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        root.addView(input, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-
-        Button clear = new Button(this);
-        clear.setText(R.string.clear_test);
-        clear.setOnClickListener(view -> {
-            input.setText("");
-            input.requestFocus();
-        });
-        root.addView(clear);
-        setContentView(root);
-        styleSystemBars(dark);
+        ViewCompat.requestApplyInsets(root);
     }
 
-    private boolean isNightMode() {
-        int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return mode == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    private void styleSystemBars(boolean dark) {
-        Window window = getWindow();
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(dark ? 0 : light, light);
-            }
-            return;
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException ignored) {
         }
-        View decor = window.getDecorView();
-        int flags = decor.getSystemUiVisibility();
-        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "";
+        }
     }
 }

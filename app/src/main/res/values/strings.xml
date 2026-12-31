@@ -1,10 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="voice_shortcut_key_hint">首键可使用 Command / Option / Control / Shift / Fn / Tab 或 F3–F6</string>
     <string name="app_name">微信输入法实体键盘增强</string>
-    <string name="module_description">仅缩小微信输入法的实体键盘候选窗口并增加左 Ctrl 语音输入律动胶囊；保留原有候选、选词与翻页逻辑。适配微信输入法 4.0.2，使用 libxposed API 102。圆角几何引用自 Kyant0/Shapes（Apache-2.0）。</string>
-    <string name="instructions" formatted="false">libxposed API 102 · 微信输入法 4.0.2\n候选窗口缩放：65% · 持续曲率圆角、轻描边与轻柔阴影\n\n1. 在支持 API 102 的 LSPosed 中启用本模块。\n2. 作用域只勾选「微信输入法」，不要勾选微信或系统框架。\n3. 重启微信输入法进程或设备，再在下方用实体键盘输入。\n\n按住左 Ctrl 唤起语音输入，屏幕中间下方浮现绿色律动胶囊：淡入时胶囊由短横向展开，内部图标保持原尺寸由边缘裁切显现，两侧声波律动，短暂停顿后收为圆点；松开后胶囊横向收拢并整体淡出，其他按键取消。\n\n保留原有候选、数字选词、翻页和展开功能；不改变软键盘。不读取或保存输入内容。\n\n此页面不检测模块是否启用，请以 LSPosed 的状态和实机候选栏为准。\n\n开源引用：候选栏、绿底候选与展开列表的持续曲率圆角几何移植自 Kyant0/Shapes（https://github.com/Kyant0/Shapes），Copyright 2026 Kyant，依据 Apache License 2.0 授权；完整许可证见安装包 assets/licenses/Kyant0-Shapes-LICENSE.txt。</string>
-    <string name="qq_group">QQ 交流群：422052732\n点击链接加入群聊【Rechrd】：https://qm.qq.com/q/o3FEWbkb8k</string>
+    <string name="settings_home_title">实体键盘增强</string>
+    <string name="settings_support">测试与帮助</string>
+    <string name="module_description">缩小微信输入法的实体键盘候选窗口并增加可配置的语音输入律动胶囊；保留原有候选、选词与翻页逻辑。适配微信输入法 4.0.2，使用 libxposed API 102。圆角几何引用自 Kyant0/Shapes（Apache-2.0）。</string>
+    <string name="hero_meta">微信输入法 4.0.2 · libxposed API 102 · v%1$s</string>
+
+
+    <string name="test_entry_title">测试页</string>
+    <string name="test_entry_summary">用实体键盘测试候选栏与语音胶囊</string>
+    <string name="test_title">测试页</string>
+
+    <string name="instructions_title">使用说明</string>
+    <string name="instructions_summary">安装、启用与语音胶囊操作说明</string>
+    <string name="instructions" formatted="false">1. 在支持 API 102 的 LSPosed 中启用本模块。\n2. 作用域只勾选「微信输入法」，不要勾选微信或系统框架。\n3. 重启微信输入法进程或设备，再用实体键盘输入测试。\n\n也可以使用支持 libxposed API 102 的免 root 内置打包方案（例如 NPatch 这类 LSPatch 兼容分支）。\n\n可在主页设置语音快捷键。默认按住左 Ctrl 说话、松开结束。点工具栏的麦克风，或按已启用的「启动语音输入」快捷键，可开始语音输入；点绿色胶囊或按任意键结束。\n\n保留原有候选、数字选词、翻页和展开功能；连接实体键盘时默认不弹软键盘，可点击悬浮工具栏的键盘图标或在 v 菜单按 1 呼出。断开实体键盘后恢复默认软键盘。\n\n设置通过 LSPosed 同步。若主页显示等待连接，请检查 LSPosed 中的模块状态。</string>
+    <string name="navigate_back">返回</string>
+
+    <string name="qq_group_title">QQ 交流群</string>
+    <string name="qq_group_summary">422052732 · 点击加入【Rechrd】</string>
     <string name="qq_group_url" translatable="false">https://qm.qq.com/q/o3FEWbkb8k</string>
-    <string name="test_hint">点击这里，用实体键盘输入 shuruf 测试</string>
+
+    <string name="repository_title">项目源代码（GitHub）</string>
+    <string name="repository_url" translatable="false">https://github.com/Rechrd/wetype-keyboard-plus</string>
+    <string name="license_title">开源许可</string>
+    <string name="license_summary">Apache License 2.0</string>
+    <string name="license_dialog_title">开源许可</string>
+    <string name="license_dialog_message" formatted="false">本项目（微信输入法实体键盘增强）依据 Apache License 2.0 授权，Copyright 2026 Rechrd。\n\n候选栏、绿底候选与展开列表的持续曲率圆角几何移植自 Kyant0/Shapes（https://github.com/Kyant0/Shapes），Copyright 2026 Kyant，依据 Apache License 2.0 授权。\n\n完整许可证见仓库 LICENSE 与 assets/licenses/Kyant0-Shapes-LICENSE.txt。</string>
+
+    <string name="test_instructions">在下方输入框使用实体键盘输入，可测试候选栏、工具栏和语音快捷键。\n\n此页面不检测模块是否启用，请以 LSPosed 的状态和实机候选栏为准。</string>
+    <string name="test_input_hint">点击这里，用实体键盘输入 shuruf 测试</string>
     <string name="clear_test">清空测试文本</string>
 </resources>

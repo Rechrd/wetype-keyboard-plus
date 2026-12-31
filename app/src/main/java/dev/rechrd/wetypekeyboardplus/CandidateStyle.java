@@ -41,8 +41,18 @@ final class CandidateStyle {
         return Math.round(PILL_RADIUS_DESIGN_DP * scale);
     }
 
-    static Drawable background(float scale, int color) {
-        return new ContinuousRoundedDrawable(color, radius(scale));
+    static int panelFooterColor(boolean dark) {
+        return dark ? 0x0CFFFFFF : 0x05000000;
+    }
+
+    static int panelFooterDividerColor(boolean dark) {
+        return dark ? 0x1AFFFFFF : 0x14000000;
+    }
+
+    static Drawable background(float scale, float density, int color) {
+        int strokeColor = CandidateLook.isLight(color) ? 0x14000000 : CandidateLook.DARK_STROKE_COLOR;
+        float strokeWidth = Math.max(1f, density / CandidateScale.FACTOR);
+        return new ContinuousRoundedDrawable(color, radius(scale), strokeColor, strokeWidth);
     }
 
     static Drawable gridItemBackground(float scale) {
@@ -59,6 +69,7 @@ final class CandidateStyle {
 
     static void applyIfChanged(View candidate, float scale) {
         int background = CandidateLook.resolveBackgroundColor(candidate.getContext());
+        float density = candidate.getResources().getDisplayMetrics().density;
         Metrics next = new Metrics(radius(scale), stroke(scale), elevation(scale), background);
         synchronized (APPLIED) {
             if (next.equals(APPLIED.get(candidate))) {
@@ -66,12 +77,14 @@ final class CandidateStyle {
             }
             APPLIED.put(candidate, next);
         }
-        candidate.setBackground(background(scale, next.background));
-        candidate.setOutlineProvider(new ContinuousOutline(next.radius));
+        candidate.setBackground(background(scale, density, next.background));
+        candidate.setOutlineProvider(new ContinuousOutline(next.radius, CandidateLook.luminance(background) < 0.5f));
         candidate.setElevation(next.elevation);
         candidate.invalidateOutline();
         Log.i("WeTypeDesktop", "Candidate style: radius=" + next.radius
-                + "px; stroke=0px; elevation=" + next.elevation + "px; background=#"
+                + "px; stroke=" + String.format(Locale.US, "%.2f",
+                Math.max(1f, density / CandidateScale.FACTOR) * CandidateScale.FACTOR)
+                + "px; elevation=" + next.elevation + "px; background=#"
                 + String.format(Locale.US, "%08X", next.background) + "; scale="
                 + String.format(Locale.US, "%.3f", scale));
     }
@@ -105,14 +118,16 @@ final class CandidateStyle {
         }
     }
 
-    private static final class ContinuousOutline extends ViewOutlineProvider {
+    static final class ContinuousOutline extends ViewOutlineProvider {
         private final float radius;
+        private final float shadowAlpha;
         private final Path path = new Path();
         private int cachedWidth = -1;
         private int cachedHeight = -1;
 
-        ContinuousOutline(float radius) {
+        ContinuousOutline(float radius, boolean dark) {
             this.radius = radius;
+            shadowAlpha = dark ? 0.82f : 0.65f;
         }
 
         @Override
@@ -133,6 +148,7 @@ final class CandidateStyle {
             } catch (RuntimeException e) {
                 outline.setRoundRect(0, 0, width, height, radius);
             }
+            outline.setAlpha(shadowAlpha);
         }
     }
 }

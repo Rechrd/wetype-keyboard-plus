@@ -7,7 +7,10 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.util.Log;
+import android.util.TypedValue;
+import android.widget.TextView;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -25,12 +28,14 @@ final class CandidateLook {
     static final int ORDER_TEXT_COLOR = 0xFF888888;
     static final int SELECTED_TEXT_COLOR = 0xFFFFFFFF;
     static final int LIGHT_BACKGROUND_COLOR = 0xFFFFFFFF;
-    static final int DARK_BACKGROUND_COLOR = 0xFF4C4C4C;
-    static final int DARK_MAIN_TEXT_COLOR = 0xE6FFFFFF;
-    static final int DARK_ORDER_TEXT_COLOR = 0x80FFFFFF;
+    static final int DARK_BACKGROUND_COLOR = 0xFF242424;
+    static final int DARK_STROKE_COLOR = 0x1FFFFFFF;
+    static final int DARK_MAIN_TEXT_COLOR = 0xFFFFFFFF;
+    static final int DARK_ORDER_TEXT_COLOR = 0x99FFFFFF;
 
     private static final Paint PILL_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Path PILL_PATH = new Path();
+    private static final Typeface PENDING_INPUT_FONT = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private static boolean themeResolved;
     private static boolean themeAvailable;
     private static Field containerBgAttr;
@@ -45,6 +50,52 @@ final class CandidateLook {
 
     static float scaledFontSize(float size) {
         return size * TEXT_SCALE;
+    }
+
+    static int candidateTextColor(boolean dark, boolean order, boolean selected) {
+        if (dark) {
+            return order ? DARK_ORDER_TEXT_COLOR : DARK_MAIN_TEXT_COLOR;
+        }
+        if (selected) {
+            return SELECTED_TEXT_COLOR;
+        }
+        return order ? ORDER_TEXT_COLOR : MAIN_TEXT_COLOR;
+    }
+
+    static void stylePendingInput(TextView text, int rowHeight) {
+        float size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13,
+                text.getResources().getDisplayMetrics()) / CandidateScale.FACTOR;
+        if (rowHeight > 0) {
+            size = Math.min(size, rowHeight * 0.68f);
+        }
+        if (Math.abs(text.getTextSize() - size) > 0.25f) {
+            text.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+        }
+        if (text.getTypeface() != PENDING_INPUT_FONT) {
+            text.setTypeface(PENDING_INPUT_FONT);
+        }
+        if (text.getIncludeFontPadding()) {
+            text.setIncludeFontPadding(false);
+        }
+        if (text.getLetterSpacing() != 0.04f) {
+            text.setLetterSpacing(0.04f);
+        }
+        if (rowHeight > 0) {
+            Paint.FontMetricsInt metrics = text.getPaint().getFontMetricsInt();
+            int freeHeight = Math.max(0, rowHeight - (metrics.descent - metrics.ascent)
+                    - text.getPaddingBottom());
+            // Center the text a little lower inside the native row, without moving either row.
+            float density = text.getResources().getDisplayMetrics().density;
+            int topInset = Math.min(freeHeight, Math.round(6f * density / CandidateScale.FACTOR));
+            if (text.getPaddingTop() != topInset) {
+                text.setPaddingRelative(text.getPaddingStart(), topInset,
+                        text.getPaddingEnd(), text.getPaddingBottom());
+            }
+        }
+        int color = isDark(text.getContext()) ? 0xFFCCCCCC : 0xFF555555;
+        if (text.getCurrentTextColor() != color) {
+            text.setTextColor(color);
+        }
     }
 
     static void drawPill(Canvas canvas, Rect bounds, int radius) {
@@ -82,7 +133,7 @@ final class CandidateLook {
         }
         int resolved = resolveThemeColor(context);
         if (Color.alpha(resolved) >= 0x80) {
-            return resolved;
+            return luminance(resolved) < 0.5f ? DARK_BACKGROUND_COLOR : resolved;
         }
         int night = context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
