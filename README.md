@@ -1,62 +1,68 @@
 # WeType Keyboard Plus
 
-**微信输入法实体键盘增强** 是一个面向微信输入法 4.0.2 的 libxposed API 102 Xposed 模块（包名 `dev.rechrd.wetypekeyboardplus`）。
+**微信输入法实体键盘增强**为使用实体键盘的 Android 手机和平板提供桌面样式候选栏、可拖动的操作胶囊和快捷输入面板。第二版支持独立插件和免插件整合包两种安装方式。
 
-它为实体键盘提供桌面样式候选栏、悬浮操作胶囊和快捷输入面板。
+## 下载与安装
 
-## 功能
+| 安装包 | 适用情况 | 环境要求 |
+| --- | --- | --- |
+| [独立插件 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.0/WeTypeKeyboardPlus-2.0.0.apk) | 保留已有的官方微信输入法 | 微信输入法 Android 4.0.2（`versionCode 60201`），支持 libxposed API 102 的 LSPosed |
+| [免插件整合 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.0/WeType-4.0.2-Integrated-WeTypeKeyboardPlus-2.0.0.apk) | 一次安装微信输入法和实体键盘增强功能 | Android 9+、ARM64，无需另装插件或 LSPosed |
 
-- 实体键盘候选栏缩放至 65%，单行和展开列表采用统一样式，保留数字选词和翻页。
-- 连接实体键盘时默认收起软键盘，点击操作胶囊的键盘图标可恢复上次使用的软键盘形态。
-- 操作胶囊提供中英文切换、符号、表情、语音、手写找字、文件传输、常用语、剪贴板和设置入口。单按 Shift 也可切换中英文。
-- 符号、表情、剪贴板和常用语使用独立悬浮面板。剪贴板支持拆词，手写候选可直接插入当前输入框。
-- 实体键盘模式下，剪贴板文本或图片、验证码和隔空传送邀请可显示为带快捷键提示的浮窗，接收进度也可在输入框旁查看。
-- 设置页可调整工具栏展开行为、平滑圆角、V 模式、语音快捷键和 macOS / Windows 键位提示样式。
+[第二版发布说明与校验值](https://github.com/Rechrd/wetype-keyboard-plus/releases/tag/v2.0.0) · [所有发行版](https://github.com/Rechrd/wetype-keyboard-plus/releases)
 
-## 环境要求
+安装**独立插件**后，在 LSPosed 启用模块，作用域仅勾选「微信输入法」，然后重启输入法进程或设备。
 
-- Android 9+（设备实际要求以微信输入法为准）
-- 支持 libxposed API 102 的 LSPosed
-- 微信输入法 4.0.2（`versionCode 60201`）
-- 构建环境：JDK 17+、Android SDK（compileSdk 37）
+安装**整合版**后，在 Android 系统设置中启用并选择微信输入法。整合版保留官方包名 `com.tencent.wetype`，由本项目独立签名，无法覆盖官方版或第一版的旧签名整合包，也无法与它们同时安装。卸载已有版本会移除该应用的本地数据。第二版整合包已在 Android 16 ARM64 模拟器上验证安装、唤起输入法和加载内置模块，各机型及语音、联网服务尚未逐项验证。
 
-## 构建
+## 第二版功能
+
+- **桌面候选栏**统一了单行和展开列表的样式，保留数字选词和翻页。连接实体键盘时默认收起软键盘，点胶囊里的键盘图标可恢复上次用过的软键盘形态。单按 `Shift` 可切换中英文。
+- **操作胶囊**可以保持展开，也可以在空闲时收成圆钮。符号和表情按分类在浮窗内浏览，剪贴板与常用语支持点按或用方向键选择，剪贴板还可用 `Tab` 拆词。
+- **手写找字**可以在屏幕上书写，点候选字直接插入当前输入框。**语音输入**支持点按启动和按住说话，可分别配置快捷键，默认按住左 `Ctrl` 说话。
+- **实时提示**在实体键盘模式下显示剪贴板文字、图片预览、验证码与隔空传送邀请。可按浮窗底栏提示操作，接收文件时可在浮窗查看进度。
+- **插件设置**可以调整工具栏行为、平滑圆角、V 模式、语音快捷键和 macOS / Windows 键位提示。独立插件可从「微信输入法实体键盘增强」应用打开设置。
+
+## 快捷键
+
+开启 **V 模式**后，在没有正在编辑的拼音时先按 `V` 展开胶囊，再按数字执行对应操作。
+
+| 数字 | 操作 | 数字 | 操作 |
+| --- | --- | --- | --- |
+| `1` | 唤出软键盘 | `6` | 手写找字 |
+| `2` | 切换中英文 | `7` | 打开微信输入法的文件传输页 |
+| `3` | 符号 | `8` | 常用语 |
+| `4` | 表情 | `9` | 剪贴板 |
+| `5` | 启动语音输入 | `0` | 打开微信输入法设置 |
+
+| 实时提示 | `Tab` | `Enter` | `Esc` |
+| --- | --- | --- | --- |
+| 剪贴板文字 | 拆词 | 键入 | 取消 |
+| 剪贴板图片 | 保存到相册 | 键入 | 取消 |
+| 隔空传送邀请 | 接收 | | 拒绝 |
+| 验证码 | | 键入 | 取消 |
+
+## 构建独立插件
+
+需要 JDK 17+ 和 Android SDK Platform 37。
 
 ```bash
 ./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:lintDebug
 ```
 
-产物位于：
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
-
-## 使用方式
-
-1. 从 [GitHub Releases](https://github.com/Rechrd/wetype-keyboard-plus/releases) 下载并安装插件 APK，再在支持 API 102 的 LSPosed 中启用本模块。
-2. 作用域只勾选「微信输入法」，不要勾选微信或系统框架。
-3. 重启微信输入法进程或设备，然后用实体键盘输入测试。
+调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。
 
 ## 开源协议
 
 本项目依据 [Apache License 2.0](LICENSE) 授权，Copyright 2026 Rechrd。
 
-## 开源引用
-
-候选栏、绿底候选与展开列表的持续曲率圆角几何移植自 [Kyant0/Shapes](https://github.com/Kyant0/Shapes)，Copyright 2026 Kyant，依据 Apache License 2.0 授权。
-
-完整许可证见：
-
-```text
-app/src/main/assets/licenses/Kyant0-Shapes-LICENSE.txt
-```
+- 连续曲率圆角几何来自 [Kyant0/Shapes](https://github.com/Kyant0/Shapes)，Copyright 2026 Kyant，依据 [Apache License 2.0](app/src/main/assets/licenses/Kyant0-Shapes-LICENSE.txt) 授权。
+- 整合版的加载器来自 [NPatch v1.1.0](https://github.com/7723mod/NPatch/releases/tag/v1.1.0)，其[对应源码](https://github.com/7723mod/NPatch/tree/5f616ca57b4a9180e406be91d4d8a5b9576ba731)依据 [GPL-3.0](https://github.com/7723mod/NPatch/blob/5f616ca57b4a9180e406be91d4d8a5b9576ba731/LICENSE) 授权。
 
 ## 交流
 
-QQ 群：`422052732`
-
-点击链接加入群聊【Rechrd】：<https://qm.qq.com/q/o3FEWbkb8k>
+[加入 QQ 群 422052732](https://qm.qq.com/q/o3FEWbkb8k)
 
 ## 免责声明
 
