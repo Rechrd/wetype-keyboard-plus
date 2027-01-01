@@ -16,14 +16,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import android.app.AlertDialog;
+import android.app.Activity;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.lang.ref.WeakReference;
@@ -41,12 +41,14 @@ final class SettingsView {
     private static WeakReference<SettingsView> active = new WeakReference<>(null);
     private static boolean listening;
 
-    private final MainActivity activity;
+    private final android.content.Context activity;
+    private final Activity dialogHost;
     private final LinearLayout root;
     private SharedPreferences prefs;
 
     SettingsView(MainActivity activity, LinearLayout root) {
         this.activity = activity;
+        this.dialogHost = activity;
         this.root = root;
         active = new WeakReference<>(this);
         if (!listening) {
@@ -68,6 +70,14 @@ final class SettingsView {
             });
         }
         refresh();
+    }
+
+    SettingsView(Activity host, android.content.Context context, LinearLayout root, SharedPreferences preferences) {
+        this.activity = context;
+        this.dialogHost = host;
+        this.root = root;
+        this.prefs = preferences;
+        render();
     }
 
     private static void refreshActive() {
@@ -181,7 +191,7 @@ final class SettingsView {
         Set<Integer> held = new HashSet<>();
         VoiceShortcut[] selection = new VoiceShortcut[1];
         boolean[] releasing = new boolean[1];
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+        AlertDialog.Builder builder = new AlertDialog.Builder(dialogHost)
                 .setTitle(title)
                 .setMessage(hint)
                 .setNegativeButton("取消", null)
@@ -246,7 +256,7 @@ final class SettingsView {
     }
 
     private void choose(String title, String[] options, int checked, Consumer<Integer> onChoice) {
-        new MaterialAlertDialogBuilder(activity).setTitle(title)
+        new AlertDialog.Builder(dialogHost).setTitle(title)
                 .setSingleChoiceItems(options, checked, (dialog, index) -> {
                     dialog.dismiss();
                     onChoice.accept(index);

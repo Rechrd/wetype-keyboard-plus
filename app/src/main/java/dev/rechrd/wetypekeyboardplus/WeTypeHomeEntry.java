@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Rect;
@@ -29,16 +30,16 @@ final class WeTypeHomeEntry {
                 && "com.reactnativepagerview.a".equals(parent);
     }
 
-    static void onBannerAdded(View banner, String modulePackage) {
+    static void onBannerAdded(View banner, ApplicationInfo module) {
         if (banner.isAttachedToWindow()) {
-            attachForBanner(banner, modulePackage);
+            attachForBanner(banner, module);
             return;
         }
         banner.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View view) {
                 view.removeOnAttachStateChangeListener(this);
-                attachForBanner(view, modulePackage);
+                attachForBanner(view, module);
             }
 
             @Override
@@ -46,7 +47,7 @@ final class WeTypeHomeEntry {
         });
     }
 
-    private static void attachForBanner(View banner, String modulePackage) {
+    private static void attachForBanner(View banner, ApplicationInfo module) {
         banner.post(() -> {
             if (!(banner.getRootView() instanceof FrameLayout root) || !banner.isAttachedToWindow()
                     || root.findViewWithTag(ENTRY_TAG) != null) {
@@ -54,7 +55,7 @@ final class WeTypeHomeEntry {
             }
             Activity activity = hostActivity(banner.getContext());
             if (activity != null && ACTIVITY.equals(activity.getClass().getName())) {
-                new WeTypeHomeEntry(activity, root, banner, modulePackage).attach();
+                new WeTypeHomeEntry(activity, root, banner, module).attach();
             }
         });
     }
@@ -87,7 +88,7 @@ final class WeTypeHomeEntry {
     private final View pager;
     private boolean dark;
 
-    private WeTypeHomeEntry(Activity activity, FrameLayout decor, View pager, String modulePackage) {
+    private WeTypeHomeEntry(Activity activity, FrameLayout decor, View pager, ApplicationInfo module) {
         this.decor = decor;
         this.pager = pager;
         entry = new Button(activity);
@@ -106,10 +107,14 @@ final class WeTypeHomeEntry {
         entry.setVisibility(View.GONE);
         applyColors(isDark());
         entry.setOnClickListener(view -> {
-            Intent intent = new Intent().setClassName(modulePackage, modulePackage + ".MainActivity");
             try {
-                activity.startActivity(intent);
-            } catch (RuntimeException error) {
+                if (EmbeddedSettings.isEmbedded(activity, module)) {
+                    EmbeddedSettings.open(activity, module);
+                } else {
+                    activity.startActivity(new Intent().setClassName(module.packageName,
+                            module.packageName + ".MainActivity"));
+                }
+            } catch (Exception error) {
                 Log.w("WeTypeDesktop", "Module home entry could not open", error);
                 Toast.makeText(activity, "无法打开实体键盘增强设置", Toast.LENGTH_SHORT).show();
             }

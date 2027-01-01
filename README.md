@@ -6,10 +6,10 @@
 
 | 安装包 | 适用情况 | 环境要求 |
 | --- | --- | --- |
-| [独立插件 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.0/WeTypeKeyboardPlus-2.0.0.apk) | 保留已有的官方微信输入法 | 微信输入法 Android 4.0.2（`versionCode 60201`），支持 libxposed API 102 的 LSPosed |
-| [免插件整合 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.0/WeType-4.0.2-Integrated-WeTypeKeyboardPlus-2.0.0.apk) | 一次安装微信输入法和实体键盘增强功能 | Android 9+、ARM64，无需另装插件或 LSPosed |
+| [独立插件 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.2/WeTypeKeyboardPlus-2.0.2.apk) | 保留已有的官方微信输入法 | 微信输入法 Android 4.0.2（`versionCode 60201`），支持 libxposed API 102 的 LSPosed |
+| [免插件整合 APK](https://github.com/Rechrd/wetype-keyboard-plus/releases/download/v2.0.2/WeType-4.0.2-Integrated-WeTypeKeyboardPlus-2.0.2.apk) | 一次安装微信输入法和实体键盘增强功能 | Android 9+、ARM64，无需另装插件或 LSPosed |
 
-[第二版发布说明与校验值](https://github.com/Rechrd/wetype-keyboard-plus/releases/tag/v2.0.0) · [所有发行版](https://github.com/Rechrd/wetype-keyboard-plus/releases)
+[2.0.2 发布说明与校验值](https://github.com/Rechrd/wetype-keyboard-plus/releases/tag/v2.0.2) · [所有发行版](https://github.com/Rechrd/wetype-keyboard-plus/releases)
 
 安装**独立插件**后，在 LSPosed 启用模块，作用域仅勾选「微信输入法」，然后重启输入法进程或设备。
 
@@ -21,11 +21,11 @@
 - **操作胶囊**可以保持展开，也可以在空闲时收成圆钮。符号和表情按分类在浮窗内浏览，剪贴板与常用语支持点按或用方向键选择，剪贴板还可用 `Tab` 拆词。
 - **手写找字**可以在屏幕上书写，点候选字直接插入当前输入框。**语音输入**支持点按启动和按住说话，可分别配置快捷键，默认按住左 `Ctrl` 说话。
 - **实时提示**在实体键盘模式下显示剪贴板文字、图片预览、验证码与隔空传送邀请。可按浮窗底栏提示操作，接收文件时可在浮窗查看进度。
-- **插件设置**可以调整工具栏行为、平滑圆角、V 模式、语音快捷键和 macOS / Windows 键位提示。独立插件可从「微信输入法实体键盘增强」应用打开设置。
+- **插件设置**可以调整工具栏行为、平滑圆角、V 模式、语音快捷键和 macOS / Windows 键位提示。整合版可在微信输入法主页点「实体键盘增强」打开设置。独立插件可从「微信输入法实体键盘增强」应用打开设置。
 
 ## 快捷键
 
-开启 **V 模式**后，在没有正在编辑的拼音时先按 `V` 展开胶囊，再按数字执行对应操作。
+开启 **V 模式**后，在没有正在编辑的拼音时可以快速连按 `V` 和数字，也可以按住 `V` 再按数字，立即执行对应操作。单按 `V` 可展开胶囊查看数字提示。
 
 | 数字 | 操作 | 数字 | 操作 |
 | --- | --- | --- | --- |

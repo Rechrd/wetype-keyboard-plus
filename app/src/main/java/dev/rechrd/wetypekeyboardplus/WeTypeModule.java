@@ -178,6 +178,9 @@ public final class WeTypeModule extends XposedModule {
     private View candidateFollowTarget;
     private View.OnLayoutChangeListener candidateFollowListener;
     private boolean typedSinceCommit;
+    private KeyEvent toolbarPrefix;
+    private boolean replayingToolbarPrefix;
+    private final Set<Long> toolbarShortcutKeys = new HashSet<>();
     private int pendingShiftKey = KeyEvent.KEYCODE_UNKNOWN;
     private int pendingShiftDevice;
     private VoiceIndicatorView languageIndicator;
@@ -207,7 +210,8 @@ public final class WeTypeModule extends XposedModule {
     private EditorInfo pendingFloatingEditor;
     private boolean restoringFloatingKeyboard;
     private boolean hostMainProcess;
-    private String modulePackage;
+    private ApplicationInfo moduleInfo;
+    private Boolean embeddedSettings;
 
     @Override
     public void onModuleLoaded(ModuleLoadedParam param) {
@@ -233,7 +237,7 @@ public final class WeTypeModule extends XposedModule {
             Log.w(TAG, "Module preferences unavailable", e);
         }
         if (hostMainProcess) {
-            modulePackage = getModuleApplicationInfo().packageName;
+            moduleInfo = getModuleApplicationInfo();
         }
         installKeyboardShowHook();
         try {
@@ -251,6 +255,9 @@ public final class WeTypeModule extends XposedModule {
         ModuleSettings previous = ModuleSettings.current();
         ModuleSettings.update(prefs);
         ModuleSettings current = ModuleSettings.current();
+        if (!current.vMode()) {
+            toolbarPrefix = null;
+        }
         FloatingToolbarView toolbar = floatingToolbarView;
         if (toolbar != null) {
             toolbar.setAlwaysExpanded(current.expandedToolbar());
@@ -319,8 +326,8 @@ public final class WeTypeModule extends XposedModule {
             View child = (View) chain.getArg(0);
             String childName = child.getClass().getName();
             String parentName = parent.getClass().getName();
-            if (modulePackage != null && WeTypeHomeEntry.isHomePager(childName, parentName)) {
-                WeTypeHomeEntry.onBannerAdded(child, modulePackage);
+            if (moduleInfo != null && WeTypeHomeEntry.isHomePager(childName, parentName)) {
+                WeTypeHomeEntry.onBannerAdded(child, moduleInfo);
             }
             if (invocation < 24 || childName.startsWith(HARDWARE)) {
                 Log.i(TAG, "View added: " + childName + "; parent=" + parentName);
@@ -643,6 +650,13 @@ public final class WeTypeModule extends XposedModule {
                     int keyCode = ((Number) chain.getArg(0)).intValue();
                     KeyEvent event = (KeyEvent) chain.getArg(1);
                     InputMethodService svc = (InputMethodService) chain.getThisObject();
+                    if (replayingToolbarPrefix) {
+                        return chain.proceed();
+                    }
+                    if (event != null && event.getRepeatCount() > 0
+                            && toolbarShortcutKeys.contains(noticeKeyId(event, keyCode))) {
+                        return true;
+                    }
                     ClipboardPanelView panel = clipboardPanelView;
                     if (event != null && !replayingVoiceChord
                             && (handleLatchedVoiceKey(keyCode, event)
@@ -687,6 +701,10 @@ public final class WeTypeModule extends XposedModule {
                 try {
                     int keyCode = ((Number) chain.getArg(0)).intValue();
                     KeyEvent event = (KeyEvent) chain.getArg(1);
+                    if (!replayingToolbarPrefix && event != null
+                            && toolbarShortcutKeys.remove(noticeKeyId(event, keyCode))) {
+                        return true;
+                    }
                     if (event != null && !replayingVoiceChord
                             && handleVoiceShortcutUp((InputMethodService) chain.getThisObject(), keyCode, event)) {
                         return true;
@@ -718,6 +736,8 @@ public final class WeTypeModule extends XposedModule {
                     pendingVoiceChord.clear();
                     heldVoiceKeys.clear();
                     handledNoticeKeys.clear();
+                    toolbarShortcutKeys.clear();
+                    toolbarPrefix = null;
                     resetLanguageFeedback();
                     cancelVoice("finish-input-view");
                     hideToolbar();
@@ -784,12 +804,30 @@ public final class WeTypeModule extends XposedModule {
                 if (svc != activeImeService || !canShowCandidateNotice((EditorInfo) chain.getArg(0))) {
                     clearCandidateNotices();
                 }
+                if (embeddedSettings == null) {
+                    embeddedSettings = EmbeddedSettings.isEmbedded(svc, getModuleApplicationInfo());
+                }
+                if (embeddedSettings) {
+                    SharedPreferences local = EmbeddedSettings.preferences(svc);
+                    if (settingsPreferences != local) {
+                        if (settingsPreferences != null) {
+                            settingsPreferences.unregisterOnSharedPreferenceChangeListener(settingsListener);
+                        }
+                        settingsPreferences = local;
+                        local.registerOnSharedPreferenceChangeListener(settingsListener);
+                    }
+                    if (!ModuleSettings.read(local).equals(ModuleSettings.current())) {
+                        applyModuleSettings(local);
+                    }
+                }
                 boolean fresh = !restarting || svc != activeImeService;
                 activeImeService = svc;
                 if (fresh) {
                     pendingVoiceChord.clear();
                     heldVoiceKeys.clear();
                     handledNoticeKeys.clear();
+                    toolbarShortcutKeys.clear();
+                    toolbarPrefix = null;
                     cancelVoice("new-input");
                     hideHandwriting();
                     clearPendingFloatingRestore();
@@ -1828,6 +1866,7 @@ public final class WeTypeModule extends XposedModule {
     }
 
     private void hideToolbar() {
+        toolbarPrefix = null;
         toolbarVisible = false;
         toolbarAttachPending = false;
         voiceHandler().post(() -> {
@@ -1918,6 +1957,9 @@ public final class WeTypeModule extends XposedModule {
             floatingToolbarView = toolbar;
             toolbar.placeAtSavedPosition();
             toolbar.setAlwaysExpanded(ModuleSettings.current().expandedToolbar());
+            if (toolbarPrefix != null) {
+                toolbar.expandWithNumberMenu();
+            }
             toolbar.post(() -> {
                 refreshToolbarBounds(service);
                 refreshToolbarTouchRegion();
@@ -2097,28 +2139,46 @@ public final class WeTypeModule extends XposedModule {
     private boolean handleToolbarNumberMenu(InputMethodService service, int keyCode,
             KeyEvent event) {
         FloatingToolbarView toolbar = floatingToolbarView;
-        if (!ModuleSettings.current().vMode() || toolbar == null || toolbar.getVisibility() != View.VISIBLE
-                || toolbar.getParent() == null) {
+        if (!ModuleSettings.current().vMode() || event == null) {
             trackInputKey(keyCode);
             return false;
         }
-        boolean repeat = event != null && event.getRepeatCount() > 0;
-        if (toolbar.isNumberMenuActive()) {
+        if (toolbarPrefix != null && toolbar != null && !toolbar.isNumberMenuActive()) {
+            toolbarPrefix = null; // The user closed the menu by touch.
+        }
+        if (toolbarPrefix != null) {
+            KeyEvent prefix = toolbarPrefix;
+            toolbarPrefix = null;
             int index = FloatingToolbarView.shortcutIndex(numberMenuDigit(keyCode));
-            if (index >= 0) {
-                if (!repeat) {
-                    triggerToolbarItem(service, toolbar, index);
-                }
+            if (index >= 0 && event.hasNoModifiers() && event.getDeviceId() == prefix.getDeviceId()) {
+                toolbarShortcutKeys.add(noticeKeyId(event, keyCode));
+                triggerToolbarItem(service, toolbar, index);
                 return true;
             }
-            toolbar.dismissNumberMenu();
+            if (toolbar != null) {
+                toolbar.dismissNumberMenu();
+            }
+            // An ordinary word beginning with V still goes through the host IME.
+            replayingToolbarPrefix = true;
+            try {
+                service.onKeyDown(KeyEvent.KEYCODE_V, prefix);
+                service.onKeyUp(KeyEvent.KEYCODE_V, KeyEvent.changeAction(prefix, KeyEvent.ACTION_UP));
+            } finally {
+                replayingToolbarPrefix = false;
+            }
+            trackInputKey(KeyEvent.KEYCODE_V);
             trackInputKey(keyCode);
             return false;
         }
-        if (keyCode == KeyEvent.KEYCODE_V && !repeat && isFreshInput()
-                && (event == null || event.hasNoModifiers())) {
-            toolbar.expandWithNumberMenu();
+        if (keyCode == KeyEvent.KEYCODE_V && event.getRepeatCount() == 0 && event.hasNoModifiers()
+                && isFreshInput() && (toolbarVisible || (imeInputActive && isHardwareMode()))) {
+            toolbarPrefix = new KeyEvent(event);
+            toolbarShortcutKeys.add(noticeKeyId(event, keyCode));
+            if (toolbar != null) {
+                toolbar.expandWithNumberMenu();
+            }
             Log.i(TAG, "Toolbar number menu opened");
+            return true;
         }
         trackInputKey(keyCode);
         return false;
@@ -2126,6 +2186,7 @@ public final class WeTypeModule extends XposedModule {
 
     private void triggerToolbarItem(InputMethodService service, FloatingToolbarView toolbar,
             int index) {
+        toolbarPrefix = null;
         Log.i(TAG, "Toolbar action; index=" + index);
         if (handwritingPanel != null) {
             clearOrExitHandwriting();

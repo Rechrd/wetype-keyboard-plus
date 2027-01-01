@@ -319,7 +319,7 @@ final class FloatingToolbarView extends View {
     }
 
     boolean isNumberMenuActive() {
-        return numberMenu && (!collapsed || (collapseAnimating && !collapseTargetCollapsed));
+        return numberMenu;
     }
 
     void expandWithNumberMenu() {
